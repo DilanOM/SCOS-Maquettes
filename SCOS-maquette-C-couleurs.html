@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SCOS – Prototype E (panneaux)</title>
+<meta name="description" content="SCOS, la ligue amateur suisse de Muay Thai, Boxe anglaise et K-1 : news, résultats, classements et calendrier.">
+<meta name="theme-color" content="#141414">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: énergique, coloré, simple ; trois sports, trois couleurs
+   IDEA: trois portes de ring côte à côte, on en pousse une pour entrer
+   PICTURE: l'accueil = trois grands panneaux de couleur qui s'élargissent au survol, chacun avec sa dernière news
+   COLOUR and TYPE: blanc et encre ; Muay Thai rouge, Boxe anglaise jaune, K-1 bleu en aplats ; Unbounded + DM Sans
+   LAYOUT: panneaux plein écran, carrousel de news, résultats en grande typographie, menu plein écran */
+:root{color-scheme:light;--bg:#FAFAF7;--ink:#141414;--mute:#5C5C58;--line:#E4E3DD;--mt:#DA2E1C;--ba:#FFC400;--k1:#2E5BFF;--fed:#141414;--d:Unbounded,sans-serif;--ease:cubic-bezier(.23,1,.32,1);--io:cubic-bezier(.77,0,.175,1)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'DM Sans',system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.skip{position:absolute;left:12px;top:-60px;z-index:90;background:var(--ink);color:#fff;padding:12px 16px;border-radius:99px}.skip:focus{top:10px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 clamp(16px,4vw,48px)}
+.disp{font-family:var(--d);font-weight:900;letter-spacing:-.02em;line-height:.95;margin:0}
+.mute{color:var(--mute)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 24px;border-radius:99px;font-weight:700;border:2px solid var(--ink);background:transparent;transition:transform 160ms var(--ease),background-color .15s,color .15s}
+.btn:active{transform:scale(.97)}
+.btn.ink{background:var(--ink);color:#fff}
+/* top bar */
+header.top{position:sticky;top:0;z-index:40;background:rgba(250,250,247,.92);backdrop-filter:blur(10px);padding-top:env(safe-area-inset-top,0px)}
+.bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:72px}
+.menu-btn{justify-self:start;display:flex;align-items:center;gap:10px;background:none;border:0;font-weight:700;min-height:44px;padding:0}
+.menu-btn i{width:44px;height:44px;border-radius:50%;background:var(--ink);display:grid;place-items:center}
+.logo{min-height:44px;font-family:var(--d);font-weight:900;font-size:28px;letter-spacing:-.03em;display:flex;gap:4px;align-items:center}
+.logo span{display:flex;gap:3px}.logo span i{width:9px;height:9px;border-radius:50%}
+.bar .right{justify-self:end;display:flex;gap:10px;align-items:center}
+.dchips{display:flex;gap:8px}
+.dchips a{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px;padding:8px 14px;border-radius:99px;border:2px solid var(--ink);min-height:44px;transition:background-color .15s,color .15s}
+.dchips a i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.dchips a.on{background:var(--c);border-color:var(--c);color:var(--on,#141414)}.dchips a.on i{background:var(--ink)}
+/* overlay menu */
+.ov{position:fixed;inset:0;z-index:60;background:var(--ink);color:#fff;display:none;flex-direction:column;padding:calc(16px + env(safe-area-inset-top,0px)) clamp(16px,4vw,48px) 32px;overflow:auto}
+.ov.open{display:flex;animation:ovin 320ms var(--ease)}
+@keyframes ovin{from{opacity:0;transform:translateY(-12px)}}
+.ov .x{align-self:flex-start;width:48px;height:48px;border-radius:50%;border:2px solid #fff;background:none;color:#fff}
+.ov nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 40px;margin-top:40px}
+.ov nav a{font-family:var(--d);font-weight:700;font-size:clamp(28px,4vw,44px);letter-spacing:-.02em;padding:10px 0;border-bottom:1px solid #333;display:flex;align-items:center;gap:14px}
+.ov nav a i{width:16px;height:16px;border-radius:50%;background:var(--c)}
+/* panels */
+.panels{display:flex;height:calc(100svh - 72px);min-height:560px;max-height:900px}
+.pn{position:relative;flex:1;background:var(--c);color:var(--on);overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(20px,3vw,40px);transition:flex-grow 500ms var(--io)}
+.pn:hover,.pn:focus-within{flex-grow:1.9}
+.pn .big{position:relative;font-family:var(--d);font-weight:900;font-size:clamp(36px,3.9vw,80px);line-height:.88;letter-spacing:-.04em;text-transform:uppercase;white-space:nowrap}
+.pn .big small{display:block;font-size:.32em;letter-spacing:0;margin-bottom:.4em;font-weight:700}
+.pn .ghost{position:absolute;right:-.06em;bottom:-.2em;font-family:var(--d);font-weight:900;font-size:clamp(200px,30vw,460px);line-height:1;opacity:.12;pointer-events:none}
+.pn .news{position:relative;max-width:420px;display:flex;flex-direction:column;gap:12px}
+.pn .news .lb{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+.pn .news strong{font-size:clamp(18px,1.6vw,22px);line-height:1.25}
+.pn .go{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;font-weight:700;border-bottom:2px solid currentColor;padding:6px 0}
+.pn .go svg{transition:transform 200ms var(--ease)}
+.pn:hover .go svg{transform:translateX(4px)}
+.pn.mt,.pn.k1{--on:#fff}.pn.ba{--on:#141414}
+/* sections */
+.sec{padding:clamp(56px,8vw,96px) 0}
+.sh{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:28px;flex-wrap:wrap}
+.sh h2{font-size:clamp(32px,4.4vw,56px)}
+.navs{display:flex;gap:8px}
+.navs button{width:48px;height:48px;border-radius:50%;border:2px solid var(--ink);background:none;display:grid;place-items:center;transition:transform 160ms var(--ease),background-color .15s}
+.navs button:active{transform:scale(.94)}
+.car{display:grid;grid-auto-flow:column;grid-auto-columns:min(420px,82vw);gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;scrollbar-width:none}
+.car>*{scroll-snap-align:start}
+.nc{display:flex;flex-direction:column;gap:14px}
+.nc .img{aspect-ratio:4/3;border-radius:24px;background:var(--c);position:relative;overflow:hidden}
+.nc .img::after{content:attr(data-k);position:absolute;left:18px;bottom:-.12em;font-family:var(--d);font-weight:900;font-size:120px;line-height:1;opacity:.18;color:var(--on,#141414)}
+.nc .img span{position:absolute;inset:0;background:radial-gradient(70% 60% at 70% 30%,rgba(255,255,255,.35),transparent 70%);transition:transform 500ms var(--ease)}
+.nc .lb{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:700}
+.nc .lb i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.nc strong{font-size:21px;line-height:1.25}
+/* results */
+.rl{border-top:2px solid var(--ink)}
+.rr{display:grid;grid-template-columns:minmax(0,1.2fr) auto minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:baseline;padding:22px 0;border-bottom:1px solid var(--line)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.back{display:inline-flex;align-items:center;min-height:44px}
+.rr .w,.rr .l,.nc strong{overflow-wrap:anywhere}
+.nc strong{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rr .w{font-family:var(--d);font-weight:700;font-size:clamp(20px,2.2vw,30px);letter-spacing:-.02em;text-decoration:underline;text-decoration-color:var(--c);text-decoration-thickness:6px;text-underline-offset:6px}
+.rr .l{font-family:var(--d);font-weight:500;font-size:clamp(20px,2.2vw,30px);letter-spacing:-.02em;color:var(--mute)}
+.rr .bt{font-size:14px;font-weight:700;color:var(--mute)}
+.rr .m{text-align:right;font-size:15px}
+.rr .m b{display:block}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+.chip{min-height:44px;padding:0 18px;border-radius:99px;border:2px solid var(--ink);background:none;font-weight:700;display:flex;align-items:center;gap:8px;transition:transform 160ms var(--ease),background-color .15s,color .15s}
+.chip:active{transform:scale(.97)}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.chip.on{background:var(--ink);color:#fff}
+.wcl{margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.chips.wc .chip{min-height:44px;padding:0 14px;font-size:15px;border-width:1.5px;font-variant-numeric:tabular-nums}
+/* event band */
+.band{background:var(--ink);color:#fff;border-radius:32px;padding:clamp(28px,5vw,56px);display:grid;grid-template-columns:1.3fr 1fr;gap:32px;align-items:center}
+.band h2{font-size:clamp(30px,4vw,52px)}
+.cd{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cd div{border:2px solid #fff;border-radius:20px;padding:14px;text-align:center}
+.cd b{display:block;font-family:var(--d);font-weight:900;font-size:clamp(30px,3.6vw,46px);line-height:1;font-variant-numeric:tabular-nums}
+.cd span{font-size:12px;font-weight:700;letter-spacing:.08em;opacity:.8}
+/* discipline page */
+.dhd{background:var(--c);color:var(--on);padding:clamp(40px,7vw,90px) 0 clamp(28px,4vw,48px);position:relative;overflow:hidden}
+.dhd h1{font-size:clamp(64px,13vw,190px);text-transform:uppercase;letter-spacing:-.05em}
+.dhd p{font-size:clamp(18px,1.6vw,22px);max-width:40ch;margin:16px 0 0}
+.dhd .ghost{position:absolute;right:-.05em;top:-.1em;font-family:var(--d);font-weight:900;font-size:clamp(200px,34vw,520px);line-height:1;opacity:.1}
+.tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:24px 0}
+.tabs .chip{flex:none}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:48px}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}.kv b{text-align:right}
+.cal{display:grid;grid-template-columns:84px 1fr auto;gap:20px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)}
+.cal .d{font-family:var(--d);font-weight:900;font-size:34px;line-height:1}.cal .d small{display:block;font-size:12px;font-family:'DM Sans';letter-spacing:.08em;color:var(--mute)}
+.cal .tg{font-size:14px;font-weight:700;padding:8px 14px;border-radius:99px;border:2px solid var(--ink)}
+.cal .tg.go{background:var(--ink);color:#fff}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:10px 8px;border-bottom:2px solid var(--ink)}
+td{padding:14px 8px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td.p{font-family:var(--d);font-weight:900;font-size:22px;width:56px}
+.art .img{aspect-ratio:16/8;border-radius:28px;background:var(--c);margin:24px 0}
+.art h1{font-size:clamp(36px,5vw,64px);margin-top:16px}
+footer{border-top:2px solid var(--ink);padding:32px 0 calc(32px + env(safe-area-inset-bottom,0px));font-size:15px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.flang{display:flex;gap:8px;flex-wrap:wrap}.flang button{min-height:44px;padding:0 16px;border-radius:99px;border:2px solid currentColor;background:none;color:inherit;font-weight:700;opacity:.6}.flang button[aria-pressed=true]{opacity:1}
+.hl{display:flex;align-items:center;gap:14px;justify-self:start}.hlang{display:flex}.hlang button{border:0;background:none;min-height:44px;min-width:36px;padding:0 6px;font-weight:700;font-size:14px;color:var(--ink);opacity:.45;border-radius:99px}.hlang button[aria-pressed=true]{opacity:1}.hlang button:active{transform:scale(.97)}
+@media(max-width:600px){.bar{grid-template-columns:auto 1fr auto;gap:6px}.bar .logo{justify-self:center}.hl{gap:2px}.hlang button{min-width:30px;padding:0 3px;font-size:13px}}
+@media(max-width:420px){.bar .logo{font-size:19px}.bar .logo span{display:none}.bar .right .btn{padding:0 16px}}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);background:var(--ink);color:#fff;padding:14px 20px;border-radius:99px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:80;max-width:calc(100vw - 32px)}.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(hover:hover) and (pointer:fine){
+  .btn:hover{background:var(--ink);color:#fff}.btn.ink:hover{background:#333}
+  .dchips a:hover:not(.on){background:var(--ink);color:#fff}
+  .nc:hover .img span{transform:scale(1.15)}.nc:hover strong{text-decoration:underline;text-underline-offset:4px}
+  .navs button:hover,.chip:hover:not(.on){background:var(--ink);color:#fff}
+  .rr:hover .w{text-decoration-thickness:10px}
+  .ov nav a:hover{color:var(--c,#fff)}
+}
+.enter>*{animation:up 700ms var(--ease) both}.enter>*:nth-child(2){animation-delay:90ms}.enter>*:nth-child(3){animation-delay:170ms}
+@keyframes up{from{opacity:0;transform:translateY(40px)}}
+.panels.enter>*{animation:rise 800ms var(--io) both}.panels.enter>*:nth-child(2){animation-delay:90ms}.panels.enter>*:nth-child(3){animation-delay:180ms}
+@keyframes rise{from{transform:translateY(100%)}}
+@media(max-width:900px){
+  .dchips{display:none}
+  .panels{flex-direction:column;height:auto;max-height:none;min-height:0}
+  .pn{min-height:230px;flex:none;justify-content:flex-start;gap:22px}.pn:hover,.pn:focus-within{flex-grow:0}
+  .pn .big{font-size:clamp(40px,12vw,64px)}.pn .news{max-width:none}
+  .rr{grid-template-columns:1fr;gap:4px}.rr .m{text-align:left}
+  .band,.two{grid-template-columns:1fr}
+  .grid3{grid-template-columns:1fr}
+  .logo{font-size:22px}
+  .menu-btn b{display:none}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:0s!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#app" id="skip">Aller au contenu</a>
+<header class="top"><div class="wrap bar">
+  <div class="hl"><button class="menu-btn" id="mb" aria-expanded="false" aria-controls="ov"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></i><b>Menu</b></button><span class="hlang" role="group" aria-label="Langue"><button data-lang="FR" aria-pressed="true">FR</button><button data-lang="DE" aria-pressed="false">DE</button><button data-lang="EN" aria-pressed="false">EN</button></span></div>
+  <a class="logo" href="#accueil">SCOS<span><i style="background:var(--mt)"></i><i style="background:var(--ba)"></i><i style="background:var(--k1)"></i></span></a>
+  <div class="right"><nav class="dchips" id="dchips" aria-label="Disciplines"></nav><a class="btn ink" href="#calendrier">Billets</a></div>
+</div></header>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="Menu"><button class="x" id="mx" aria-label="Fermer le menu">✕</button><nav id="ovnav"></nav></div>
+<main id="app" tabindex="-1"></main>
+<footer><div class="wrap"><strong class="disp" style="font-size:22px">SCOS</strong><span class="flang" role="group" aria-label="Langue"><button data-lang="FR" aria-pressed="true">Français</button><button data-lang="DE" aria-pressed="false">Deutsch</button><button data-lang="EN" aria-pressed="false">English</button></span><span class="mute">Ligue amateur suisse · Prototype : noms, résultats, dates et règles sont des données d'exemple.</span></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const D={
+  'muay-thai':{name:'Muay Thai',c:'var(--mt)',k:'MT',intro:"L'art des huit membres : poings, pieds, genoux et coudes.",cats:['−57 kg','−63,5 kg','−67 kg','−71 kg','−75 kg','−81 kg','+81 kg'],
+    rules:[['Rounds','3 × 2 min'],['Protections','Casque, protège-tibias, coquille'],['Coudes','Interdits chez les juniors'],['Changement de catégorie',"Jusqu'à la 5e qualification"],['Titre décerné','Dès 6 participants']]},
+  'boxe-anglaise':{name:'Boxe anglaise',c:'var(--ba)',k:'BA',intro:'Le noble art : uniquement les poings, au-dessus de la ceinture.',cats:['−54 kg','−60 kg','−64 kg','−69 kg','−75 kg','−81 kg','+81 kg'],
+    rules:[['Rounds','3 × 2 min'],['Protections','Casque, gants 10 oz'],['Techniques','Poings uniquement'],['Changement de catégorie',"Jusqu'à la 5e qualification"],['Titre décerné','Dès 6 participants']]},
+  'k1':{name:'K-1',c:'var(--k1)',k:'K-1',intro:'Poings, pieds et genoux : le kickboxing le plus spectaculaire.',cats:['−60 kg','−65 kg','−71 kg','−75 kg','−81 kg','−86 kg','+86 kg'],
+    rules:[['Rounds','3 × 2 min'],['Protections','Casque, protège-tibias, coquille'],['Genoux','Autorisés, sans saisie prolongée'],['Changement de catégorie',"Jusqu'à la 5e qualification"],['Titre décerné','Dès 6 participants']]}
+};
+const FED={name:'Fédération',c:'var(--fed)'};
+const disc=k=>D[k]||FED;
+const NEWS=[
+  {d:'k1',when:'Il y a 2 jours',t:'Finale K-1 2026 : les nouveaux champions suisses',s:'Résultats, photos et temps forts de la soirée.'},
+  {d:'fed',when:'Il y a 5 jours',t:'La Swiss Cup passe à mi-juin dès la saison prochaine',s:'Le calendrier 2027 est ajusté pour laisser plus de temps de préparation.'},
+  {d:'muay-thai',when:'Il y a 1 semaine',t:'Les combattants SCOS aux mondiaux WMAC',s:'Retour sur la participation suisse aux championnats du monde.'},
+  {d:'fed',when:'12 nov.',t:"Catégorie de poids : changement possible jusqu'à la 5e qualification",s:'Au-delà, combattre dans la mauvaise catégorie coûte 5 points.'},
+  {d:'boxe-anglaise',when:'8 nov.',t:'Boxe anglaise : bilan de la saison 2026',s:'Plus de combats que jamais et trois nouveaux clubs.'},
+  {d:'fed',when:'2 nov.',t:'Procès-verbal de la séance de coordination 2026',s:'Les décisions prises avec les clubs pour la saison prochaine.'},
+  {d:'k1',when:'28 oct.',t:"Qualification d'octobre : photos et résultats",s:'Toutes les photos de la dernière qualification.'},
+  {d:'muay-thai',when:'20 oct.',t:'Muay Thai : stage arbitres à Berne',s:'Une journée de formation pour harmoniser les décisions.'},
+  {d:'boxe-anglaise',when:'15 oct.',t:'Nouveau règlement boxe anglaise pour les juniors',s:'Durée des rounds et équipement adaptés.'},
+  {d:'k1',when:'3 oct.',t:'K-1 : le classement se resserre avant la finale',s:'Les points de la 6e qualification rebattent les cartes.'}
+];
+const RES=[
+  {d:'k1',cat:'−71 kg',ev:'Finale K-1 2026',w:['Luca Meier','Fight Club Bern'],l:['Yanis Rochat','Team Lausanne'],m:'KO',r:'Round 2 · 1:34'},
+  {d:'muay-thai',cat:'−63,5 kg',ev:'Qualif. Martigny',w:['Sara Kälin','Muay Thai Zürich'],l:['Inès Favre','Valais Combat'],m:'Décision unanime',r:'3 rounds'},
+  {d:'boxe-anglaise',cat:'−75 kg',ev:'Qualif. Martigny',w:['Marco Bianchi','Boxing Lugano'],l:['Tim Steiner','BC Thun'],m:'Décision partagée',r:'3 rounds'},
+  {d:'k1',cat:'−81 kg',ev:'Finale K-1 2026',w:['Arben Krasniqi','Kickbox Wettingen'],l:['Noah Graf','Gym Ebikon'],m:'Décision unanime',r:'3 rounds'},
+  {d:'muay-thai',cat:'−71 kg',ev:'Qualif. Martigny',w:['David Pereira','Nak Muay Genève'],l:['Jonas Huber','Thai Box Luzern'],m:'TKO (coude)',r:'Round 2 · 0:48'},
+  {d:'boxe-anglaise',cat:'−60 kg',ev:'Qualif. Thoune',w:['Lea Brunner','BC Thun'],l:['Chloé Martin','Boxe Yverdon'],m:'Décision unanime',r:'3 rounds'},
+  {d:'muay-thai',cat:'−81 kg',ev:'Qualif. Thoune',w:['Kevin Frei','Muay Thai Zürich'],l:['Samuel Roth','Fight Club Bern'],m:'Décision unanime',r:'3 rounds'},
+  {d:'k1',cat:'−65 kg',ev:'Qualif. Ebikon',w:['Elif Yilmaz','Gym Ebikon'],l:['Mia Keller','Kickbox Wettingen'],m:'TKO',r:'Round 3 · 1:02'}
+];
+const CAL=[['MARS','13','Qualification 1','Yverdon','Billets'],['AVR.','17','Qualification 2','Wettingen','Bientôt'],['MAI','22','Qualification 3','Berne','Bientôt'],['JUIN','14','Swiss Cup','Lausanne','Bientôt'],['SEPT.','20','Qualification 4','Ebikon','Bientôt'],['NOV.','28','Finale 2027','Berne','Bientôt']];
+const NAMES=['Luca Meier','Sara Kälin','David Pereira','Elif Yilmaz','Marco Bianchi','Kevin Frei','Arben Krasniqi','Lea Brunner','Noah Graf','Inès Favre'];
+const CLUBS=['Fight Club Bern','Muay Thai Zürich','Nak Muay Genève','Gym Ebikon','Boxing Lugano','Valais Combat','Kickbox Wettingen','BC Thun'];
+
+D['muay-thai'].on='#fff';D['boxe-anglaise'].on='#141414';D['k1'].on='#fff';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])).replace(/ ([:;?!])/g,' $1').replace(/K-1/g,'<span style="white-space:nowrap">K-1</span>');
+const app=document.getElementById('app');
+const st={f:'all',tab:'news',rk:'muay-thai',cat:{}};
+const CLS={'muay-thai':'mt','boxe-anglaise':'ba','k1':'k1'};
+const arrow='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const onOf=d=>D[d]?D[d].on:'#fff';
+const nc=(n,i)=>{const x=disc(n.d);return `<a class="nc" href="#article-${i}" style="--c:${n.d==='fed'?'#E4E3DD':x.c};--on:${n.d==='fed'?'#141414':onOf(n.d)}"><span class="img" data-k="${x.k||'S'}"><span></span></span><span class="lb"><i style="--c:${n.d==='fed'?'#141414':x.c}"></i>${esc(x.name)} · <span class="mute">${esc(n.when)}</span></span><strong>${esc(n.t)}</strong></a>`};
+const rr=r=>{const x=disc(r.d);return `<div class="rr" style="--c:${x.c}"><span class="w">${esc(r.w[0])}</span><span class="bt">bat</span><span class="l">${esc(r.l[0])}</span><span class="m"><b>${esc(r.m)}</b><span class="mute">${esc(x.name)} · ${esc(r.cat)} · ${esc(r.ev)}</span></span></div>`};
+const chips=(opts,cur,attr)=>`<div class="chips" role="group">${opts.map(([k,n,c])=>`<button class="chip ${cur===k?'on':''}" data-${attr}="${k}" aria-pressed="${cur===k}">${c?`<i style="--c:${c}"></i>`:''}${n}</button>`).join('')}</div>`;
+const dopts=[['all','Toutes']].concat(Object.keys(D).map(k=>[k,D[k].name,D[k].c]));
+const catOf=k=>st.cat[k]??3;
+const wc=k=>`<p class="wcl">Catégorie de poids</p><div class="chips wc" role="group" aria-label="Catégorie de poids">${D[k].cats.map((c,i)=>`<button class="chip ${catOf(k)===i?'on':''}" data-wc="${i}" data-wk="${k}" aria-pressed="${catOf(k)===i}">${c}</button>`).join('')}</div>`;
+function rankRows(k,n){const seed=k.length*7+9+catOf(k)*7;return Array.from({length:n},(_,i)=>({nm:NAMES[(seed+i*3)%NAMES.length],cl:CLUBS[(seed+i)%CLUBS.length],p:60-i*6-(seed%4)}))}
+const calList=()=>CAL.map(([m,d,n,c,s])=>`<div class="cal"><span class="d">${d}<small>${m}</small></span><span><strong style="font-size:19px">${n}</strong><br><span class="mute">${c}</span></span><span class="tg ${s==='Billets'?'go':''}">${s}</span></div>`).join('');
+function home(){
+  const panels=Object.entries(D).map(([k,x])=>{const i=NEWS.findIndex(n=>n.d===k),n=NEWS[i];return `<a class="pn ${CLS[k]}" href="#${k}" style="--c:${x.c}"><span class="ghost" aria-hidden="true">${x.k}</span><span class="big"><small>Discipline</small>${x.name.replace(' ','<br>')}</span><span class="news"><span class="lb">Dernière news · ${esc(n.when)}</span><strong>${esc(n.t)}</strong><span class="go">Entrer dans la discipline ${arrow}</span></span></a>`}).join('');
+  return `<h1 class="sr">SCOS, ligue amateur suisse de Muay Thai, Boxe anglaise et K-1</h1><section class="panels enter" aria-label="Disciplines">${panels}</section>
+  <section class="sec"><div class="wrap"><div class="sh"><h2 class="disp">À la une</h2><div class="navs"><button data-car="-1" aria-label="News précédentes"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button data-car="1" aria-label="News suivantes">${arrow}</button></div></div><div class="car" id="car" tabindex="0" aria-label="News">${NEWS.map(nc).join('')}</div></div></section>
+  <section class="sec" style="padding-top:0"><div class="wrap"><div class="sh"><h2 class="disp">Derniers résultats</h2><a class="btn" href="#resultats">Tous les résultats</a></div><div class="rl">${RES.slice(0,5).map(rr).join('')}</div></div></section>
+  <section class="sec" style="padding-top:0"><div class="wrap"><div class="band"><div><span style="font-weight:700;opacity:.8">Prochain gala · 13 mars 2027 · Yverdon</span><h2 class="disp" style="margin-top:12px">Qualification 1, saison 2027</h2><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px"><a class="btn" style="background:#fff;color:#141414;border-color:#fff" href="#calendrier">Réserver un billet</a><a class="btn" style="border-color:#fff" href="#calendrier">Tout le calendrier</a></div></div><div class="cd" id="cd"></div></div></div></section>`;
+}
+function discPage(k){
+  const x=D[k];
+  const tabs=[['news','News'],['res','Résultats'],['rank','Classement'],['rules','Règlement'],['cal','Calendrier']];
+  let b='';
+  if(st.tab==='news'){const l=NEWS.map((n,i)=>[n,i]).filter(([n])=>n.d===k);b=l.length?`<div class="grid3">${l.map(([n,i])=>nc(n,i)).join('')}</div>`:'<p class="mute">Pas encore de news pour cette discipline.</p>'}
+  if(st.tab==='res') b=`<div class="rl">${RES.filter(r=>r.d===k).map(rr).join('')}</div>`;
+  if(st.tab==='rank') b=`${wc(k)}<table><thead><tr><th>Rang</th><th>Combattant</th><th>Club</th><th class="n">Points</th></tr></thead><tbody>${rankRows(k,8).map((r,i)=>`<tr><td class="p" style="${i===0?'color:'+x.c:''}">${i+1}</td><td><strong>${r.nm}</strong></td><td class="mute">${r.cl}</td><td class="n"><strong>${r.p}</strong></td></tr>`).join('')}</tbody></table>`;
+  if(st.tab==='rules') b=`<div class="two"><div>${x.rules.map(([a,c])=>`<div class="kv"><span class="mute">${a}</span><b>${c}</b></div>`).join('')}</div><div><p style="margin-top:0;font-size:20px">Le règlement complet détaille les catégories de poids, les protections et le système de points.</p><a class="btn ink" href="#${k}" data-soon="Le PDF du règlement">Télécharger le PDF</a></div></div>`;
+  if(st.tab==='cal') b=calList();
+  return `<section class="dhd" style="--c:${x.c};--on:${x.on}"><span class="ghost" aria-hidden="true">${x.k}</span><div class="wrap enter"><span style="font-weight:700">Discipline · Saison 2026</span><h1 class="disp">${x.name}</h1><p>${x.intro}</p></div></section>
+  <div class="wrap"><div class="tabs" role="group">${tabs.map(([t,n])=>`<button class="chip ${st.tab===t?'on':''}" data-tab="${t}" aria-pressed="${st.tab===t}">${n}</button>`).join('')}</div><div style="padding-bottom:80px">${b}</div></div>`;
+}
+const page=(t,body)=>`<section class="sec"><div class="wrap"><h1 class="disp" style="font-size:clamp(40px,6vw,80px);margin-bottom:32px">${t}</h1>${body}</div></section>`;
+function results(){const l=st.f==='all'?RES:RES.filter(r=>r.d===st.f);return page('Résultats',chips(dopts,st.f,'f')+`<div class="rl">${l.map(rr).join('')}</div>`)}
+function rankings(){const k=st.rk,x=D[k];return page('Classements',chips(Object.keys(D).map(d=>[d,D[d].name,D[d].c]),k,'rk')+wc(k)+`<table><thead><tr><th>Rang</th><th>Combattant</th><th>Club</th><th class="n">Points</th></tr></thead><tbody>${rankRows(k,10).map((r,i)=>`<tr><td class="p" style="${i===0?'color:'+x.c:''}">${i+1}</td><td><strong>${r.nm}</strong></td><td class="mute">${r.cl}</td><td class="n"><strong>${r.p}</strong></td></tr>`).join('')}</tbody></table>`)}
+function clubs(){return page('Clubs affiliés',`<div class="grid3">${CLUBS.map((c,i)=>{const ks=Object.keys(D).filter((_,j)=>(i+j)%3!==2);return `<div style="border:2px solid var(--ink);border-radius:24px;padding:24px"><strong style="font-size:20px">${c}</strong><div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap">${ks.map(k=>`<span class="chip" style="min-height:32px;padding:0 12px;font-size:14px;pointer-events:none"><i style="--c:${D[k].c}"></i>${D[k].name}</span>`).join('')}</div></div>`}).join('')}</div>`)}
+function licence(){return page('Licence',`<div class="grid3">${['Rejoins un club affilié','Demande ta licence combattant','Inscris-toi aux qualifications'].map((t,i)=>`<div style="background:${[D['muay-thai'].c,D['boxe-anglaise'].c,D.k1.c][i]};color:${i===1?'#141414':'#fff'};border-radius:24px;padding:28px;min-height:200px;display:flex;flex-direction:column;justify-content:space-between"><span class="disp" style="font-size:56px">${i+1}</span><strong style="font-size:21px">${t}</strong></div>`).join('')}</div><a class="btn ink" style="margin-top:28px" href="#licence" data-soon="Le formulaire de licence">Demander une licence</a>`)}
+function article(i){const n=NEWS[i];if(!n)return home();const x=disc(n.d);return `<section class="sec"><div class="wrap art" style="max-width:860px"><a href="#accueil" class="mute back">← Retour</a><div class="nc" style="margin-top:16px;--c:${x.c}"><span class="lb"><i></i>${esc(x.name)} · <span class="mute">${esc(n.when)}</span></span></div><h1 class="disp">${esc(n.t)}</h1><div class="img" data-k="${x.k||'S'}" style="--c:${n.d==='fed'?'#E4E3DD':x.c}"></div><p style="font-size:21px"><strong>${esc(n.s)}</strong></p><p>Le texte complet viendra ici : contexte, déclarations, galerie photo et liens vers les résultats détaillés.</p></div></section>`}
+const NAV=[['accueil','Accueil'],['resultats','Résultats'],['calendrier','Calendrier'],['classements','Classements'],['clubs','Clubs'],['licence','Licence']];
+function chrome(r){
+  document.getElementById('dchips').innerHTML=Object.entries(D).map(([k,x])=>`<a href="#${k}" class="${r===k?'on':''}" style="--c:${x.c};--on:${x.on}" ${r===k?'aria-current="page"':''}><i></i>${x.name}</a>`).join('');
+  document.getElementById('ovnav').innerHTML=Object.entries(D).map(([k,x])=>`<a href="#${k}" style="--c:${x.c}"><i></i>${x.name}</a>`).join('')+NAV.map(([h,n])=>`<a href="#${h}">${n}</a>`).join('');
+}
+let timer;
+function countdown(){const el=document.getElementById('cd');if(!el)return;const t=new Date(2027,2,13,18)-new Date();const v=t>0?[Math.floor(t/864e5),Math.floor(t/36e5)%24,Math.floor(t/6e4)%60]:[0,0,0];el.innerHTML=[['JOURS',v[0]],['HEURES',v[1]],['MIN',v[2]]].map(([l,n])=>`<div><b>${String(n).padStart(2,'0')}</b><span>${l}</span></div>`).join('')}
+function render(keep){
+  const r=location.hash.slice(1)||'accueil';
+  if(!keep) st.tab='news';
+  chrome(r);
+  app.innerHTML=D[r]?discPage(r):r==='resultats'?results():r==='calendrier'?page('Calendrier 2027',calList()):r==='classements'?rankings():r==='clubs'?clubs():r==='licence'?licence():r.startsWith('article-')?article(+r.slice(8)):home();
+  if(keep) app.querySelectorAll('.enter').forEach(e=>e.classList.remove('enter'));
+  document.title='SCOS · '+(D[r]?D[r].name:(NAV.find(n=>n[0]===r)||[0,'Accueil'])[1]);
+  clearInterval(timer);countdown();timer=setInterval(countdown,30000);
+}
+const ov=document.getElementById('ov'),mb=document.getElementById('mb');
+const closeOv=()=>{app.inert=false;ov.classList.remove('open');mb.setAttribute('aria-expanded','false');document.body.style.overflow=''};
+mb.addEventListener('click',()=>{app.inert=true;ov.classList.add('open');mb.setAttribute('aria-expanded','true');document.body.style.overflow='hidden';document.getElementById('mx').focus()});
+document.getElementById('mx').addEventListener('click',()=>{closeOv();mb.focus()});
+document.addEventListener('keydown',e=>{if(!ov.classList.contains('open'))return;if(e.key==='Escape'){closeOv();mb.focus();return}if(e.key==='Tab'){const f=[...ov.querySelectorAll('button,a')];const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
+document.getElementById('skip').addEventListener('click',e=>{e.preventDefault();app.focus()});
+let tt;const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)};
+document.addEventListener('click',e=>{
+  const lg=e.target.closest('[data-lang]');if(lg){if(lg.dataset.lang!=='FR')toast('Version '+({DE:'allemande',EN:'anglaise'})[lg.dataset.lang]+' prévue : le prototype est en français.');return}
+  const so=e.target.closest('[data-soon]');if(so){e.preventDefault();toast(so.dataset.soon+' arrive dans la version finale.');return}
+  const c=e.target.closest('[data-car]');if(c){const car=document.getElementById('car');car.scrollBy({left:+c.dataset.car*(car.firstElementChild.offsetWidth+20),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}
+  const f=e.target.closest('[data-f]');if(f){st.f=f.dataset.f;render(true);return}
+  const t=e.target.closest('[data-tab]');if(t){st.tab=t.dataset.tab;render(true);return}
+  const w=e.target.closest('[data-wc]');if(w){st.cat[w.dataset.wk]=+w.dataset.wc;render(true);return}
+  const k=e.target.closest('[data-rk]');if(k){st.rk=k.dataset.rk;render(true);return}
+});
+document.addEventListener('keydown',e=>{const car=document.getElementById('car');if(!car||document.activeElement!==car)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();car.scrollBy({left:(e.key==='ArrowRight'?1:-1)*(car.firstElementChild.offsetWidth+20),behavior:'smooth'})}});
+window.addEventListener('hashchange',()=>{closeOv();render();window.scrollTo(0,0)});
+render();
+}
+</script>
+<!--PHOTOS--><style id="photos">
+.has-img{isolation:isolate;position:relative;overflow:hidden}
+img.pho{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;pointer-events:none;border-radius:inherit}
+.ph.has-img::after,.img.has-img::after{opacity:0}
+.ph.has-img img.pho{filter:saturate(.9) contrast(1.05)}
+.dh.has-img img.pho{filter:brightness(.42) saturate(.9)}
+.img.has-img img.pho,.pn.has-img img.pho{filter:grayscale(1) contrast(1.2);mix-blend-mode:multiply;opacity:.75}
+.pn.has-img img.pho{opacity:.6}.pn.ba.has-img img.pho{opacity:.4}
+.pn.has-img .ghost{opacity:.08}
+</style>
+<script>
+/* Photos d'illustration : Unsplash (licence Unsplash, utilisation libre). A remplacer par les photos de la SCOS. */
+(()=>{const U=id=>'https://images.unsplash.com/photo-'+id+'?auto=format&fit=crop&w=1400&q=70';
+const P={MT:['1525680996651-0222228be6f0','1575800605380-ca1d27744f2c','1773289338244-b3e881c7020c','1765303191119-89d0221d5c0b'],
+BA:['1509563268479-0f004cf3f58b','1495555687398-3f50d6e79e1e','1517438322307-e67111335449','1549719386-74dfcbf7dbed'],
+K1:['1773289337835-7703c1f03d59','1773289336887-4d25b287f0fe','1773289337869-e201dc0a448b','1773289338145-5051870007e2'],
+S:['1552072092-7f9b8d63efcb','1564097147829-44f8c74a8549','1575747515871-2e323827539e','1546711076-85a7923432ab']};
+const key=k=>({MT:'MT',BA:'BA','K-1':'K1',S:'S',SCOS:'S'})[(k||'').trim()];
+function run(){const c={};document.querySelectorAll('.ph[data-k],.img[data-k],.pn').forEach(el=>{const g=el.querySelector('.ghost');const k=key(el.dataset.k||(g&&g.textContent));if(!k)return;const i=c[k]||0;c[k]=i+1;if(el.dataset.pho)return;el.dataset.pho='1';const im=document.createElement('img');im.className='pho';im.alt='';im.decoding='async';im.onerror=()=>{el.dataset.pho='x';im.remove();el.classList.remove('has-img')};im.src=U(P[k][i%P[k].length]);el.classList.add('has-img');el.prepend(im)})}
+new MutationObserver(run).observe(document.body,{childList:true,subtree:true});run()})();
+</script><!--/PHOTOS-->
+</body>
+</html>

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SCOS – Prototype D (appli)</title>
+<meta name="description" content="SCOS, la ligue amateur suisse de Muay Thai, Boxe anglaise et K-1 : news, résultats, classements et calendrier.">
+<meta name="theme-color" content="#0B1F3A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: une appli de sport qu'on consulte le soir de gala, rapide et lisible
+   IDEA: le fil d'une appli de résultats : bandeau des scores, colonne des disciplines, fil de news, widgets
+   PICTURE: la une en grande carte photo, les résultats comme un tableau d'affichage
+   COLOUR and TYPE: gris clair, cartes blanches, colonne bleu nuit ; disciplines rouge / ambre / bleu ; Barlow + Barlow Condensed
+   LAYOUT: 3 colonnes (disciplines · fil · widgets), sur mobile un fil unique et une barre d'onglets en bas */
+:root{color-scheme:light;--bg:#EEF1F5;--card:#FFFFFF;--ink:#0B1F3A;--mute:#5A6678;--line:#E1E5EC;--navy:#0B1F3A;--navy2:#132B4D;--red:#E4002B;--mt:#E4002B;--ba:#E09A00;--k1:#1E6BFF;--fed:#0B1F3A;--d:'Barlow Condensed',sans-serif;--ease:cubic-bezier(.23,1,.32,1);--hh:64px}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--k1);outline-offset:2px}
+.skip{position:absolute;left:12px;top:-60px;z-index:90;background:var(--ink);color:#fff;padding:12px 16px;border-radius:10px}.skip:focus{top:10px}
+.cond{font-family:var(--d);font-weight:800;letter-spacing:.01em}
+.mute{color:var(--mute)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c)}
+/* ticker */
+.ticker{background:var(--navy);color:#fff;display:flex;align-items:center;height:44px;overflow:hidden;font-size:14px}
+.ticker .lb{flex:none;background:var(--red);height:100%;display:flex;align-items:center;padding:0 14px;font-family:var(--d);font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.tk{flex:1;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.tk-in{display:flex;gap:36px;width:max-content;animation:tick 40s linear infinite;padding-left:24px}
+.ticker:hover .tk-in,.ticker.paused .tk-in{animation-play-state:paused}
+@keyframes tick{to{transform:translateX(-50%)}}
+.tk-in span{white-space:nowrap;display:flex;gap:8px;align-items:center}
+.tk-in b{font-weight:700}
+.tpause{flex:none;width:44px;height:44px;background:var(--navy2);border:0;display:flex;align-items:center;justify-content:center}
+/* header */
+header.top{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.hbar{max-width:1440px;margin:0 auto;height:64px;display:flex;align-items:center;gap:20px;padding:0 20px}
+.logo{min-height:44px;display:flex;align-items:center;gap:10px;font-family:var(--d);font-weight:800;font-size:26px;letter-spacing:.02em}
+.logo i{width:34px;height:34px;border-radius:10px;background:var(--navy);display:grid;place-items:center;color:#fff;font-style:normal;font-size:18px}
+.search{flex:1;max-width:420px;display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:12px;padding:0 12px;height:44px;color:var(--mute)}
+.search input{height:100%;min-height:44px;border:0;background:none;font:inherit;font-size:16px;width:100%;color:var(--ink);outline:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;font-weight:700;border:1px solid var(--line);background:var(--card);transition:transform 160ms var(--ease),background-color .15s,box-shadow .2s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.hr{margin-left:auto;display:flex;gap:10px;align-items:center}
+.lang{display:flex;gap:2px}.lang button{border:0;background:none;min-height:44px;min-width:40px;padding:0 8px;font-weight:600;font-size:14px;color:var(--mute);border-radius:10px}.lang button[aria-pressed=true]{color:var(--ink)}.lang button:active{transform:scale(.97)}
+.flang{display:flex;gap:6px;flex-wrap:wrap}.flang button{border:1px solid var(--line);background:var(--card);min-height:44px;padding:0 14px;border-radius:10px;font-weight:600;color:var(--mute)}.flang button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+/* shell */
+.shell{max-width:1440px;margin:0 auto;display:grid;grid-template-columns:240px minmax(0,1fr) 340px;gap:24px;padding:24px 20px 64px}
+aside.side{position:sticky;top:calc(var(--hh) + 24px);align-self:start;background:var(--navy);color:#fff;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:4px}
+.side h2{font-family:var(--d);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#9FB0C8;margin:8px 10px 6px}
+.side a{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;font-weight:600;min-height:44px;transition:background-color .15s}
+.side a .dot{width:12px;height:12px}
+.side a small{margin-left:auto;font-size:12px;color:#9FB0C8;background:var(--navy2);padding:2px 8px;border-radius:99px}
+.side a.on{background:#fff;color:var(--navy)}.side a.on small{background:var(--bg);color:var(--mute)}
+.side hr{border:0;border-top:1px solid var(--navy2);margin:10px 0}
+.side svg{flex:none;opacity:.8}
+main{display:flex;flex-direction:column;gap:20px}
+.rail{display:flex;flex-direction:column;gap:20px;position:sticky;top:calc(var(--hh) + 24px);align-self:start}
+.card{background:var(--card);border-radius:20px;padding:20px;box-shadow:0 1px 2px rgba(11,31,58,.05)}
+.card h3,.card h2{margin:0 0 14px;font-family:var(--d);font-size:22px;text-transform:uppercase;letter-spacing:.02em;display:flex;justify-content:space-between;align-items:baseline}
+.card h3 a,.card h2 a{font-family:Barlow,sans-serif;text-transform:none;font-size:14px;color:#1557D6;font-weight:600;min-height:44px;display:inline-flex;align-items:center;margin-block:-12px}
+/* photo */
+.ph{position:relative;overflow:hidden;background:radial-gradient(90% 80% at 80% 0%,color-mix(in srgb,var(--c) 55%,transparent),transparent 60%),linear-gradient(160deg,#1B2A44,#0B1426)}
+.ph::after{content:attr(data-k);position:absolute;right:4%;bottom:-.15em;font-family:var(--d);font-weight:800;font-size:clamp(90px,14vw,190px);line-height:1;color:rgba(255,255,255,.07)}
+/* une */
+.une{display:grid;grid-template-columns:1.25fr 1fr;background:var(--card);border-radius:20px;overflow:hidden;min-height:360px}
+.une .ph{min-height:300px}
+.une .tx{padding:28px;display:flex;flex-direction:column;gap:12px;justify-content:center}
+.une h1{margin:0;font-family:var(--d);font-weight:800;font-size:clamp(34px,3.6vw,48px);line-height:1;text-wrap:balance}
+.pillc{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;padding:5px 12px 5px 10px;border-radius:99px;background:color-mix(in srgb,var(--c) 12%,#fff);color:color-mix(in srgb,var(--c) 75%,#000)}
+/* feed */
+.seg{display:flex;gap:6px;background:var(--card);padding:6px;border-radius:14px;overflow-x:auto;scrollbar-width:none}
+.seg button{flex:none;border:0;background:none;padding:0 16px;min-height:44px;border-radius:10px;font-weight:600;color:var(--mute);display:flex;align-items:center;gap:8px;transition:background-color .15s,color .15s,transform 160ms var(--ease)}
+.seg button:active{transform:scale(.97)}
+.seg button.on{background:var(--navy);color:#fff}
+.wcw{display:flex;flex-direction:column;gap:6px}.wcl{font-size:13px;font-weight:600;color:var(--mute)}.seg.wc button{padding:0 14px;font-variant-numeric:tabular-nums}
+.feed{display:flex;flex-direction:column;gap:12px}
+.item{display:grid;grid-template-columns:180px 1fr;gap:18px;background:var(--card);border-radius:18px;padding:12px;align-items:center;transition:transform 200ms var(--ease),box-shadow .2s}
+.item .ph{height:112px;border-radius:12px}.item .ph::after{font-size:90px}
+.item strong{font-size:19px;line-height:1.25;display:block;margin:6px 0 4px}
+.item p{margin:0;font-size:15px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta{display:flex;gap:10px;align-items:center;font-size:13px;font-weight:600;color:var(--mute)}
+.meta .dot{width:8px;height:8px}
+/* widgets */
+.ev .when{display:flex;gap:14px;align-items:center}
+.cal-d{width:64px;height:64px;border-radius:14px;background:var(--navy);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.cal-d b{font-family:var(--d);font-size:28px}.cal-d span{font-size:11px;font-weight:700;letter-spacing:.08em}
+.cd{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.cd div{background:var(--bg);border-radius:12px;padding:8px;text-align:center}
+.cd b{display:block;font-family:var(--d);font-size:30px;line-height:1;font-variant-numeric:tabular-nums}.cd span{font-size:11px;color:var(--mute);font-weight:700;letter-spacing:.06em}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.pos{font-family:var(--d);font-weight:800;font-size:22px;width:28px;color:var(--mute)}
+.row .nm{flex:1;font-weight:600}
+.pts{font-family:var(--d);font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
+.mini{display:flex;gap:4px;margin-bottom:8px}
+.mini button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:none;font-size:13px;font-weight:700}
+.mini button.on{background:var(--c);border-color:var(--c);color:#fff}
+/* scoreboard */
+.sb{display:grid;grid-template-columns:6px 1fr auto;gap:0 16px;background:var(--card);border-radius:16px;overflow:hidden;align-items:stretch}
+.sb .bar{background:var(--c)}
+.sb .bd{padding:14px 0;display:flex;flex-direction:column;gap:6px}
+.fighter{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-weight:600;overflow-wrap:anywhere}
+.fighter .ck{flex:none}
+.sb[style*="var(--ba)"] .fighter.w .ck,.mini button.on[style*="var(--ba)"]{color:#0B1F3A}
+.row .nm,.item strong{overflow-wrap:anywhere}
+.back{display:inline-flex;align-items:center;min-height:44px}
+.fighter.w{font-weight:800}
+.fighter .ck{width:20px;height:20px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-size:12px}
+.fighter.l .ck{background:var(--line);color:var(--mute)}
+.fighter.l{color:var(--mute)}
+.sb .rt{padding:14px 18px 14px 0;text-align:right;display:flex;flex-direction:column;justify-content:center;gap:2px;font-size:14px}
+.sb .rt b{font-size:15px}
+.sbs{display:flex;flex-direction:column;gap:10px}
+/* discipline header */
+.dh{border-radius:20px;overflow:hidden;color:#fff;min-height:260px;display:flex;flex-direction:column;justify-content:flex-end;padding:28px}
+.dh h1{margin:0;font-family:var(--d);font-weight:800;font-size:clamp(56px,8vw,96px);line-height:.9;text-transform:uppercase}
+.dh p{margin:8px 0 0;max-width:52ch;color:#E3E8F0}
+.dh>*{position:relative;z-index:1}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:8px;border-bottom:1px solid var(--line)}
+td{padding:12px 8px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--line)}.kv:first-child{border-top:0}.kv b{text-align:right}
+.calr{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.calr:first-child{border-top:0}
+.calr .cal-d{width:56px;height:56px;background:var(--bg);color:var(--ink)}
+.tag2{margin-left:auto;font-size:13px;font-weight:700;padding:6px 12px;border-radius:99px;background:var(--bg)}
+.tag2.go{background:var(--red);color:#fff}
+.art .ph{height:340px;border-radius:16px;margin:16px 0}
+.art h1{font-family:var(--d);font-size:clamp(38px,4vw,54px);line-height:1;margin:12px 0 0}
+.art p{font-size:18px}
+.tabbar{display:none}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:80;max-width:calc(100vw - 32px)}.toast.on{opacity:1;transform:translate(-50%,0)}
+footer{max-width:1440px;margin:0 auto;padding:24px 20px 40px;color:var(--mute);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+@media(hover:hover) and (pointer:fine){
+  .item:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(11,31,58,.08)}
+  .side a:hover:not(.on){background:var(--navy2)}
+  .btn:hover{box-shadow:0 4px 12px rgba(11,31,58,.12)}.btn.pri:hover{background:#C80026}
+  .seg button:hover:not(.on){background:var(--bg);color:var(--ink)}
+  .une:hover h1,.card h3 a:hover{text-decoration:underline;text-underline-offset:4px}
+}
+.enter>*{animation:up 600ms var(--ease) both}.enter>*:nth-child(2){animation-delay:70ms}.enter>*:nth-child(3){animation-delay:130ms}.enter>*:nth-child(4){animation-delay:180ms}
+@keyframes up{from{opacity:0;transform:translateY(18px)}}
+@media(max-width:1180px){.shell{grid-template-columns:220px minmax(0,1fr)}.rail{grid-column:2;position:static}}
+@media(max-width:860px){
+  .shell{grid-template-columns:1fr;padding:16px 16px 100px;gap:16px}.rail{grid-column:1}
+  aside.side{position:static;flex-direction:row;overflow-x:auto;background:none;padding:0;gap:8px;scrollbar-width:none;color:var(--ink)}
+  .side h2,.side hr,.side .lnk{display:none}
+  .side a{flex:none;background:var(--card);padding:8px 14px}.side a small{display:none}.side a.on{background:var(--navy);color:#fff}
+  .search,.lang{display:none}
+  .une{grid-template-columns:1fr}.une .ph{min-height:200px}.une .tx{padding:20px}
+  .item{grid-template-columns:96px 1fr;gap:12px}.item .ph{height:96px}.item strong{font-size:16px}.item p{display:none}
+  .tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+  .tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--mute);min-height:52px;justify-content:center;border-radius:12px}
+  .tabbar a.on{color:var(--navy);background:var(--bg)}
+  .sb .rt{padding-right:12px}.sb .rt span{display:none}
+  .fighter>span:last-child{display:none}.sb .rt b{font-size:13px;max-width:110px}
+  .dh{min-height:200px;padding:20px}
+}
+@media(prefers-reduced-motion:reduce){.tk-in{animation:none}.enter>*{animation:none}*{transition-duration:0s!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#app" id="skip">Aller au contenu</a>
+<div class="ticker" id="ticker" aria-label="Derniers résultats"><span class="lb">Résultats</span><div class="tk"><div class="tk-in" id="tk"></div></div><button class="tpause" id="tp" aria-label="Mettre le défilement en pause" aria-pressed="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="5" y="4" width="5" height="16"/><rect x="14" y="4" width="5" height="16"/></svg></button></div>
+<header class="top" id="hdr"><div class="hbar">
+  <a class="logo" href="#accueil"><i>S</i>SCOS</a>
+  <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="q" placeholder="Rechercher un combattant, un club, une news" aria-label="Rechercher"></label>
+  <div class="hr"><span class="lang" role="group" aria-label="Langue"><button data-lang="FR" aria-pressed="true">FR</button><button data-lang="DE" aria-pressed="false">DE</button><button data-lang="EN" aria-pressed="false">EN</button></span><a class="btn" href="#licence">Licence</a><a class="btn pri" href="#calendrier">Billets</a></div>
+</div></header>
+<div class="shell">
+  <aside class="side" id="side" aria-label="Navigation"></aside>
+  <main id="app" tabindex="-1"></main>
+  <div class="rail" id="rail"></div>
+</div>
+<footer><span class="flang" role="group" aria-label="Langue"><button data-lang="FR" aria-pressed="true">Français</button><button data-lang="DE" aria-pressed="false">Deutsch</button><button data-lang="EN" aria-pressed="false">English</button></span><span>SCOS · Swiss Combat System · Association de sports de combat amateurs</span><span>Prototype : noms, résultats, dates et règles sont des données d'exemple.</span></footer>
+<nav class="tabbar" id="tabbar" aria-label="Navigation principale"></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const D={
+  'muay-thai':{name:'Muay Thai',c:'var(--mt)',k:'MT',intro:"L'art des huit membres : poings, pieds, genoux et coudes.",cats:['−57 kg','−63,5 kg','−67 kg','−71 kg','−75 kg','−81 kg','+81 kg'],
+    rules:[['Rounds','3 × 2 min'],['Protections','Casque, protège-tibias, coquille'],['Coudes','Interdits chez les juniors'],['Changement de catégorie',"Jusqu'à la 5e qualification"],['Titre décerné','Dès 6 participants']]},
+  'boxe-anglaise':{name:'Boxe anglaise',c:'var(--ba)',k:'BA',intro:'Le noble art : uniquement les poings, au-dessus de la ceinture.',cats:['−54 kg','−60 kg','−64 kg','−69 kg','−75 kg','−81 kg','+81 kg'],
+    rules:[['Rounds','3 × 2 min'],['Protections','Casque, gants 10 oz'],['Techniques','Poings uniquement'],['Changement de catégorie',"Jusqu'à la 5e qualification"],['Titre décerné','Dès 6 participants']]},
+  'k1':{name:'K-1',c:'var(--k1)',k:'K-1',intro:'Poings, pieds et genoux : le kickboxing le plus spectaculaire.',cats:['−60 kg','−65 kg','−71 kg','−75 kg','−81 kg','−86 kg','+86 kg'],
+    rules:[['Rounds','3 × 2 min'],['Protections','Casque, protège-tibias, coquille'],['Genoux','Autorisés, sans saisie prolongée'],['Changement de catégorie',"Jusqu'à la 5e qualification"],['Titre décerné','Dès 6 participants']]}
+};
+const FED={name:'Fédération',c:'var(--fed)'};
+const disc=k=>D[k]||FED;
+const NEWS=[
+  {d:'k1',when:'Il y a 2 jours',t:'Finale K-1 2026 : les nouveaux champions suisses',s:'Résultats, photos et temps forts de la soirée.'},
+  {d:'fed',when:'Il y a 5 jours',t:'La Swiss Cup passe à mi-juin dès la saison prochaine',s:'Le calendrier 2027 est ajusté pour laisser plus de temps de préparation.'},
+  {d:'muay-thai',when:'Il y a 1 semaine',t:'Les combattants SCOS aux mondiaux WMAC',s:'Retour sur la participation suisse aux championnats du monde.'},
+  {d:'fed',when:'12 nov.',t:"Catégorie de poids : changement possible jusqu'à la 5e qualification",s:'Au-delà, combattre dans la mauvaise catégorie coûte 5 points.'},
+  {d:'boxe-anglaise',when:'8 nov.',t:'Boxe anglaise : bilan de la saison 2026',s:'Plus de combats que jamais et trois nouveaux clubs.'},
+  {d:'fed',when:'2 nov.',t:'Procès-verbal de la séance de coordination 2026',s:'Les décisions prises avec les clubs pour la saison prochaine.'},
+  {d:'k1',when:'28 oct.',t:"Qualification d'octobre : photos et résultats",s:'Toutes les photos de la dernière qualification.'},
+  {d:'muay-thai',when:'20 oct.',t:'Muay Thai : stage arbitres à Berne',s:'Une journée de formation pour harmoniser les décisions.'},
+  {d:'boxe-anglaise',when:'15 oct.',t:'Nouveau règlement boxe anglaise pour les juniors',s:'Durée des rounds et équipement adaptés.'},
+  {d:'k1',when:'3 oct.',t:'K-1 : le classement se resserre avant la finale',s:'Les points de la 6e qualification rebattent les cartes.'}
+];
+const RES=[
+  {d:'k1',cat:'−71 kg',ev:'Finale K-1 2026',w:['Luca Meier','Fight Club Bern'],l:['Yanis Rochat','Team Lausanne'],m:'KO',r:'Round 2 · 1:34'},
+  {d:'muay-thai',cat:'−63,5 kg',ev:'Qualif. Martigny',w:['Sara Kälin','Muay Thai Zürich'],l:['Inès Favre','Valais Combat'],m:'Décision unanime',r:'3 rounds'},
+  {d:'boxe-anglaise',cat:'−75 kg',ev:'Qualif. Martigny',w:['Marco Bianchi','Boxing Lugano'],l:['Tim Steiner','BC Thun'],m:'Décision partagée',r:'3 rounds'},
+  {d:'k1',cat:'−81 kg',ev:'Finale K-1 2026',w:['Arben Krasniqi','Kickbox Wettingen'],l:['Noah Graf','Gym Ebikon'],m:'Décision unanime',r:'3 rounds'},
+  {d:'muay-thai',cat:'−71 kg',ev:'Qualif. Martigny',w:['David Pereira','Nak Muay Genève'],l:['Jonas Huber','Thai Box Luzern'],m:'TKO (coude)',r:'Round 2 · 0:48'},
+  {d:'boxe-anglaise',cat:'−60 kg',ev:'Qualif. Thoune',w:['Lea Brunner','BC Thun'],l:['Chloé Martin','Boxe Yverdon'],m:'Décision unanime',r:'3 rounds'},
+  {d:'muay-thai',cat:'−81 kg',ev:'Qualif. Thoune',w:['Kevin Frei','Muay Thai Zürich'],l:['Samuel Roth','Fight Club Bern'],m:'Décision unanime',r:'3 rounds'},
+  {d:'k1',cat:'−65 kg',ev:'Qualif. Ebikon',w:['Elif Yilmaz','Gym Ebikon'],l:['Mia Keller','Kickbox Wettingen'],m:'TKO',r:'Round 3 · 1:02'}
+];
+const CAL=[['MARS','13','Qualification 1','Yverdon','Billets'],['AVR.','17','Qualification 2','Wettingen','Bientôt'],['MAI','22','Qualification 3','Berne','Bientôt'],['JUIN','14','Swiss Cup','Lausanne','Bientôt'],['SEPT.','20','Qualification 4','Ebikon','Bientôt'],['NOV.','28','Finale 2027','Berne','Bientôt']];
+const NAMES=['Luca Meier','Sara Kälin','David Pereira','Elif Yilmaz','Marco Bianchi','Kevin Frei','Arben Krasniqi','Lea Brunner','Noah Graf','Inès Favre'];
+const CLUBS=['Fight Club Bern','Muay Thai Zürich','Nak Muay Genève','Gym Ebikon','Boxing Lugano','Valais Combat','Kickbox Wettingen','BC Thun'];
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])).replace(/ ([:;?!])/g,' $1');
+const app=document.getElementById('app');
+const st={f:'all',rk:'muay-thai',tab:'news',q:'',cat:{}};
+const ICON={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',res:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',rank:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',club:'<path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M21 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',lic:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h6M7 13h10M7 17h4"/>'};
+const ic=(k,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+const meta=n=>{const x=disc(n.d);return `<span class="meta" style="--c:${x.c}"><span class="dot"></span>${esc(x.name)} · ${esc(n.when)}</span>`};
+const item=(n,i)=>{const x=disc(n.d);return `<a class="item" href="#article-${i}"><span class="ph" data-k="${x.k||'S'}" style="--c:${x.c}"></span><span>${meta(n)}<strong>${esc(n.t)}</strong><p>${esc(n.s)}</p></span></a>`};
+const sb=r=>{const x=disc(r.d);return `<div class="sb" style="--c:${x.c}"><span class="bar"></span><div class="bd"><span class="fighter w"><span class="ck">✓</span>${esc(r.w[0])} <span class="mute" style="font-weight:500;font-size:14px">${esc(r.w[1])}</span></span><span class="fighter l"><span class="ck">–</span>${esc(r.l[0])} <span style="font-weight:500;font-size:14px">${esc(r.l[1])}</span></span></div><div class="rt"><b>${esc(r.m)}</b><span class="mute">${esc(r.r)}</span><span class="mute" style="font-size:13px">${esc(x.name)} · ${esc(r.cat)}</span></div></div>`};
+const seg=(opts,cur,attr)=>`<div class="seg" role="group">${opts.map(([k,n,c])=>`<button data-${attr}="${k}" class="${cur===k?'on':''}" aria-pressed="${cur===k}">${c?`<span class="dot" style="--c:${c}"></span>`:''}${n}</button>`).join('')}</div>`;
+const discOpts=[['all','Tout']].concat(Object.keys(D).map(k=>[k,D[k].name,D[k].c]));
+
+const catOf=k=>st.cat[k]??3;
+const wc=k=>`<div class="wcw"><span class="wcl">Catégorie de poids</span><div class="seg wc" role="group" aria-label="Catégorie de poids">${D[k].cats.map((c,i)=>`<button data-wc="${i}" data-wk="${k}" class="${catOf(k)===i?'on':''}" aria-pressed="${catOf(k)===i}">${c}</button>`).join('')}</div></div>`;
+function rankRows(k,n=5){const seed=k.length*7+9+catOf(k)*7;return Array.from({length:n},(_,i)=>({nm:NAMES[(seed+i*3)%NAMES.length],cl:CLUBS[(seed+i)%CLUBS.length],p:60-i*6-(seed%4)}))}
+function widgets(k){
+  const kk=k||st.rk, x=D[kk];
+  const res=(k?RES.filter(r=>r.d===k):RES).slice(0,3);
+  return `<section class="card ev"><h2>Prochain gala</h2><div class="when"><div class="cal-d"><span>MARS</span><b>13</b></div><div><strong style="font-size:18px">Qualification 1&nbsp;· 2027</strong><div class="mute">Yverdon · 3 disciplines</div></div></div><div class="cd" id="cd"></div><a class="btn pri" href="#calendrier" style="width:100%">Réserver un billet</a></section>
+  <section class="card" style="--c:${x.c}"><h2>Top 5 ${k?'':'· '+x.name}<a href="#classements">Voir tout</a></h2>${k?'':`<div class="mini">${Object.keys(D).map(d=>`<button data-rk="${d}" class="${d===kk?'on':''}" style="--c:${D[d].c}" aria-pressed="${d===kk}">${D[d].name}</button>`).join('')}</div>`}<div class="mute" style="font-size:13px;margin-bottom:4px">${x.cats[catOf(kk)]}</div>${rankRows(kk).map((r,i)=>`<div class="row"><span class="pos" style="${i===0?'color:var(--c)':''}">${i+1}</span><span class="nm">${r.nm}<br><span class="mute" style="font-weight:500;font-size:13px">${r.cl}</span></span><span class="pts">${r.p}</span></div>`).join('')}</section>
+  <section class="card"><h2>Derniers résultats<a href="#resultats">Tous</a></h2><div class="sbs">${res.map(r=>{const y=disc(r.d);return `<div class="row" style="--c:${y.c}"><span class="dot"></span><span class="nm">${esc(r.w[0])} <span class="mute" style="font-weight:500">bat ${esc(r.l[0])}</span><br><span class="mute" style="font-size:13px;font-weight:500">${esc(r.m)} · ${esc(r.cat)}</span></span></div>`}).join('')}</div></section>`;
+}
+function home(){
+  const a=NEWS[0],x=disc(a.d);
+  const q=st.q.toLowerCase();
+  let list=NEWS.map((n,i)=>[n,i]).slice(1).filter(([n])=>st.f==='all'||n.d===st.f);
+  if(q) list=NEWS.map((n,i)=>[n,i]).filter(([n])=>(n.t+n.s+disc(n.d).name).toLowerCase().includes(q));
+  return `<a class="une enter" href="#article-0" style="--c:${x.c}"><span class="ph" data-k="${x.k}"></span><span class="tx"><span class="pillc"><span class="dot"></span>${x.name} · À la une</span><h1>${esc(a.t)}</h1><span class="mute" style="font-size:17px">${esc(a.s)}</span><span class="meta">${esc(a.when)}</span></span></a>
+  ${q?`<h2 class="cond" style="margin:4px 0 0;font-size:26px">Résultats pour « ${esc(st.q)} »</h2>`:seg(discOpts,st.f,'f')}
+  <div class="feed">${list.length?list.map(([n,i])=>item(n,i)).join(''):`<div class="card mute">Aucune news ne correspond à « ${esc(st.q)} ».</div>`}</div>`;
+}
+function discPage(k){
+  const x=D[k];
+  const tabs=[['news','News'],['res','Résultats'],['rank','Classement'],['rules','Règlement'],['cal','Calendrier']];
+  let body='';
+  if(st.tab==='news'){const l=NEWS.map((n,i)=>[n,i]).filter(([n])=>n.d===k);body=`<div class="feed">${l.length?l.map(([n,i])=>item(n,i)).join(''):'<div class="card mute">Pas encore de news pour cette discipline.</div>'}</div>`}
+  if(st.tab==='res') body=`<div class="sbs">${RES.filter(r=>r.d===k).map(sb).join('')}</div>`;
+  if(st.tab==='rank') body=`${wc(k)}<div class="card"><div class="mute" style="margin-bottom:8px">${x.name} · ${x.cats[catOf(k)]}</div><table><thead><tr><th>#</th><th>Combattant</th><th>Club</th><th class="n">Pts</th></tr></thead><tbody>${rankRows(k,8).map((r,i)=>`<tr><td class="cond" style="font-size:20px">${i+1}</td><td><strong>${r.nm}</strong></td><td class="mute">${r.cl}</td><td class="n cond" style="font-size:20px">${r.p}</td></tr>`).join('')}</tbody></table></div>`;
+  if(st.tab==='rules') body=`<div class="card">${x.rules.map(([a,b])=>`<div class="kv"><span class="mute">${a}</span><b>${b}</b></div>`).join('')}<a class="btn" href="#${k}" data-soon="Le PDF du règlement" style="width:100%;margin-top:12px">Télécharger le règlement (PDF)</a></div>`;
+  if(st.tab==='cal') body=calCard();
+  return `<section class="dh ph enter" data-k="${x.k}" style="--c:${x.c}"><span class="pillc" style="background:#fff">● Discipline</span><h1>${x.name}</h1><p>${x.intro}</p></section>${seg(tabs,st.tab,'tab')}${body}`;
+}
+const calCard=()=>`<div class="card">${CAL.map(([m,d,n,c,s])=>`<div class="calr"><div class="cal-d"><span>${m}</span><b>${d}</b></div><div><strong>${n}</strong><div class="mute">${c}</div></div><span class="tag2 ${s==='Billets'?'go':''}">${s}</span></div>`).join('')}</div>`;
+function results(){const list=st.f==='all'?RES:RES.filter(r=>r.d===st.f);return `<h1 class="cond" style="margin:0;font-size:44px">Résultats</h1>${seg(discOpts,st.f,'f')}<div class="sbs">${list.map(sb).join('')}</div>`}
+function rankings(){const k=st.rk,x=D[k];return `<h1 class="cond" style="margin:0;font-size:44px">Classements 2026</h1>${seg(Object.keys(D).map(d=>[d,D[d].name,D[d].c]),k,'rk')}${wc(k)}<div class="card"><div class="mute" style="margin-bottom:8px">${x.name} · ${x.cats[catOf(k)]}</div><table><thead><tr><th>#</th><th>Combattant</th><th>Club</th><th class="n">Pts</th></tr></thead><tbody>${rankRows(k,10).map((r,i)=>`<tr><td class="cond" style="font-size:20px">${i+1}</td><td><strong>${r.nm}</strong></td><td class="mute">${r.cl}</td><td class="n cond" style="font-size:20px">${r.p}</td></tr>`).join('')}</tbody></table></div>`}
+function clubs(){return `<h1 class="cond" style="margin:0;font-size:44px">Clubs affiliés</h1><div class="card">${CLUBS.map((c,i)=>{const ks=Object.keys(D).filter((_,j)=>(i+j)%3!==2);return `<div class="calr"><div class="cal-d" style="background:var(--navy);color:#fff"><b>${c[0]}</b></div><div><strong>${c}</strong><div class="mute">${ks.map(k=>D[k].name).join(' · ')}</div></div><span style="margin-left:auto;display:flex;gap:4px">${ks.map(k=>`<span class="dot" style="--c:${D[k].c}"></span>`).join('')}</span></div>`}).join('')}</div>`}
+function licence(){return `<h1 class="cond" style="margin:0;font-size:44px">Licence et inscription</h1>${['Rejoins un club affilié','Demande ta licence combattant','Inscris-toi aux qualifications'].map((t,i)=>`<div class="card" style="display:flex;gap:16px;align-items:center"><span class="cal-d" style="flex:none"><b>${i+1}</b></span><strong style="font-size:18px">${t}</strong></div>`).join('')}<a class="btn pri" href="#licence" data-soon="Le formulaire de licence">Demander une licence</a>`}
+function article(i){const n=NEWS[i];if(!n)return home();const x=disc(n.d);return `<article class="card art"><a href="#accueil" class="mute back">← Retour au fil</a><div style="margin-top:14px">${meta(n)}</div><h1>${esc(n.t)}</h1><div class="ph" data-k="${x.k||'S'}" style="--c:${x.c}"></div><p><strong>${esc(n.s)}</strong></p><p class="mute">Le texte complet viendra ici : contexte, déclarations, galerie photo et liens vers les résultats détaillés.</p></article>`}
+
+const NAV=[['accueil','Accueil','home'],['resultats','Résultats','res'],['calendrier','Calendrier','cal'],['classements','Classements','rank'],['clubs','Clubs','club'],['licence','Licence','lic']];
+function chrome(r){
+  const cnt=k=>NEWS.filter(n=>n.d===k).length;
+  document.getElementById('side').innerHTML=`<h2>Disciplines</h2>${Object.entries(D).map(([k,x])=>`<a href="#${k}" class="${r===k?'on':''}" style="--c:${x.c}" ${r===k?'aria-current="page"':''}><span class="dot"></span>${x.name}<small>${cnt(k)}</small></a>`).join('')}<hr><h2>SCOS</h2>${NAV.map(([h,n,i])=>`<a class="lnk ${r===h?'on':''}" href="#${h}">${ic(i)}${n}</a>`).join('')}`;
+  document.getElementById('tabbar').innerHTML=NAV.slice(0,4).map(([h,n,i])=>`<a href="#${h}" class="${r===h?'on':''}">${ic(i,22)}${n}</a>`).join('');
+  document.getElementById('rail').innerHTML=widgets(D[r]?r:null);
+}
+let timer;
+function countdown(){const el=document.getElementById('cd');if(!el)return;const t=new Date(2027,2,13,18)-new Date();const v=t>0?[Math.floor(t/864e5),Math.floor(t/36e5)%24,Math.floor(t/6e4)%60]:[0,0,0];el.innerHTML=[['JOURS',v[0]],['HEURES',v[1]],['MIN',v[2]]].map(([l,n])=>`<div><b>${String(n).padStart(2,'0')}</b><span>${l}</span></div>`).join('')}
+function render(keep){
+  const r=location.hash.slice(1)||'accueil';
+  if(!keep) st.tab='news';
+  chrome(r);
+  app.innerHTML=D[r]?discPage(r):r==='resultats'?results():r==='calendrier'?`<h1 class="cond" style="margin:0;font-size:44px">Calendrier 2027</h1>${calCard()}`:r==='classements'?rankings():r==='clubs'?clubs():r==='licence'?licence():r.startsWith('article-')?article(+r.slice(8)):home();
+  document.title='SCOS · '+(D[r]?D[r].name:(NAV.find(n=>n[0]===r)||[0,'Accueil'])[1]);
+  clearInterval(timer);countdown();timer=setInterval(countdown,30000);
+}
+document.getElementById('tk').innerHTML=[...RES,...RES].map(r=>{const x=disc(r.d);return `<span style="--c:${x.c}"><span class="dot"></span><b>${esc(r.w[0])}</b> bat ${esc(r.l[0])} · ${esc(r.m)}</span>`}).join('');
+document.getElementById('tp').addEventListener('click',e=>{const p=document.getElementById('ticker').classList.toggle('paused');e.currentTarget.setAttribute('aria-pressed',p)});
+document.getElementById('q').addEventListener('input',e=>{st.q=e.target.value.trim();if(location.hash&&location.hash!=='#accueil'){location.hash='accueil'}else{app.innerHTML=home()}});
+document.getElementById('skip').addEventListener('click',e=>{e.preventDefault();app.focus()});
+let tt;const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)};
+document.addEventListener('click',e=>{
+  const lg=e.target.closest('[data-lang]');if(lg){if(lg.dataset.lang!=='FR')toast('Version '+({DE:'allemande',EN:'anglaise'})[lg.dataset.lang]+' prévue : le prototype est en français.');return}
+  const so=e.target.closest('[data-soon]');if(so){e.preventDefault();toast(so.dataset.soon+' arrive dans la version finale.');return}
+  const f=e.target.closest('[data-f]');if(f){st.f=f.dataset.f;render(true);return}
+  const t=e.target.closest('[data-tab]');if(t){st.tab=t.dataset.tab;render(true);return}
+  const w=e.target.closest('[data-wc]');if(w){st.cat[w.dataset.wk]=+w.dataset.wc;render(true);return}
+  const k=e.target.closest('[data-rk]');if(k){st.rk=k.dataset.rk;render(true);return}
+});
+window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+const hdr=document.getElementById('hdr');new ResizeObserver(()=>document.documentElement.style.setProperty('--hh',hdr.offsetHeight+'px')).observe(hdr);
+render();
+}
+</script>
+<!--PHOTOS--><style id="photos">
+.has-img{isolation:isolate;position:relative;overflow:hidden}
+img.pho{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;pointer-events:none;border-radius:inherit}
+.ph.has-img::after,.img.has-img::after{opacity:0}
+.ph.has-img img.pho{filter:saturate(.9) contrast(1.05)}
+.dh.has-img img.pho{filter:brightness(.42) saturate(.9)}
+.img.has-img img.pho,.pn.has-img img.pho{filter:grayscale(1) contrast(1.2);mix-blend-mode:multiply;opacity:.75}
+.pn.has-img img.pho{opacity:.6}.pn.ba.has-img img.pho{opacity:.4}
+.pn.has-img .ghost{opacity:.08}
+</style>
+<script>
+/* Photos d'illustration : Unsplash (licence Unsplash, utilisation libre). A remplacer par les photos de la SCOS. */
+(()=>{const U=id=>'https://images.unsplash.com/photo-'+id+'?auto=format&fit=crop&w=1400&q=70';
+const P={MT:['1525680996651-0222228be6f0','1575800605380-ca1d27744f2c','1773289338244-b3e881c7020c','1765303191119-89d0221d5c0b'],
+BA:['1509563268479-0f004cf3f58b','1495555687398-3f50d6e79e1e','1517438322307-e67111335449','1549719386-74dfcbf7dbed'],
+K1:['1773289337835-7703c1f03d59','1773289336887-4d25b287f0fe','1773289337869-e201dc0a448b','1773289338145-5051870007e2'],
+S:['1552072092-7f9b8d63efcb','1564097147829-44f8c74a8549','1575747515871-2e323827539e','1546711076-85a7923432ab']};
+const key=k=>({MT:'MT',BA:'BA','K-1':'K1',S:'S',SCOS:'S'})[(k||'').trim()];
+function run(){const c={};document.querySelectorAll('.ph[data-k],.img[data-k],.pn').forEach(el=>{const g=el.querySelector('.ghost');const k=key(el.dataset.k||(g&&g.textContent));if(!k)return;const i=c[k]||0;c[k]=i+1;if(el.dataset.pho)return;el.dataset.pho='1';const im=document.createElement('img');im.className='pho';im.alt='';im.decoding='async';im.onerror=()=>{el.dataset.pho='x';im.remove();el.classList.remove('has-img')};im.src=U(P[k][i%P[k].length]);el.classList.add('has-img');el.prepend(im)})}
+new MutationObserver(run).observe(document.body,{childList:true,subtree:true});run()})();
+</script><!--/PHOTOS-->
+</body>
+</html>
